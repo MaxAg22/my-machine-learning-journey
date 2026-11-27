@@ -113,6 +113,11 @@ model = tf.keras.Sequential(
 # oración tiene 5 palabras, se promedia los 5 vectores de estas 5 palabras
 
 
+# create the optimizer to reduce overfitting
+# adam = tf.keras.optimizers.Adam(
+#    learning_rate=0.0001, beta_1=0.9, beta_2=0.999, amsgrad=False
+# )
+
 model.compile(loss="binary_crossentropy", optimizer="adam", metrics=["accuracy"])
 history = model.fit(
     training_padded,
