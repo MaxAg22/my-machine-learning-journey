@@ -1,30 +1,32 @@
-import json
-import string
 import tensorflow as tf
 import numpy as np
-from bs4 import BeautifulSoup
 from tensorflow.keras.preprocessing.text import Tokenizer
 from tensorflow.keras.preprocessing.sequence import pad_sequences
 
 
 tokenizer = Tokenizer()
-data = """In the town of Athy one Jeremy Lanigan
-Battered away til he hadnt a pound.
-His father died and made him a man again
-Left him a farm and ten acres of ground.
-He gave a grand party for friends and relations
-Who didnt forget him when come to the wall,
-And if youll but listen Ill make your eyes glisten
-Of the rows and the ructions of Lanigan’s Ball.
-Myself to be sure got free invitation,
-For all the nice girls and boys I might ask,
-And just in a minute both friends and relations
-Were dancing round merry as bees round a cask.
-Judy ODaly, that nice little milliner,
-She tipped me a wink for to give her a call,
-And I soon arrived with Peggy McGilligan
-Just in time for Lanigans Ball."""
+# data = """In the town of Athy one Jeremy Lanigan
+# Battered away til he hadnt a pound.
+# His father died and made him a man again
+# Left him a farm and ten acres of ground.
+# He gave a grand party for friends and relations
+# Who didnt forget him when come to the wall,
+# And if youll but listen Ill make your eyes glisten
+# Of the rows and the ructions of Lanigan’s Ball.
+# Myself to be sure got free invitation,
+# For all the nice girls and boys I might ask,
+# And just in a minute both friends and relations
+# Were dancing round merry as bees round a cask.
+# Judy ODaly, that nice little milliner,
+# She tipped me a wink for to give her a call,
+# And I soon arrived with Peggy McGilligan
+# Just in time for Lanigans Ball."""
+# corpus = data.lower().split("\n")
+
+# Get corpus loading text file:
+data = open("chapters/tmp/irish-lyrics-eof.txt").read()
 corpus = data.lower().split("\n")
+
 
 tokenizer.fit_on_texts(corpus)
 total_words = len(tokenizer.word_index) + 1
@@ -77,12 +79,15 @@ ys = tf.keras.utils.to_categorical(labels, num_classes=total_words)
 model = tf.keras.Sequential()
 model.add(tf.keras.layers.Embedding(total_words, 8))
 model.add(tf.keras.layers.Bidirectional(tf.keras.layers.LSTM(max_sequence_len - 1)))
+# Improve stacking multiple LSTM Layers like this:
+# model.add(Bidirectional(LSTM(max_sequence_len-1, return_sequences='True')))
+# model.add(Bidirectional(LSTM(max_sequence_len-1)))
 model.add(tf.keras.layers.Dense(total_words, activation="softmax"))
 
 model.compile(loss="categorical_crossentropy", optimizer="adam", metrics=["accuracy"])
 
 # Train the model
-history = model.fit(xs, ys, epochs=500, verbose=1)
+history = model.fit(xs, ys, epochs=1000, verbose=1)
 
 # Predict the next word in the sequence
 seed_text = "in the town of athy"
@@ -100,3 +105,20 @@ predicted = np.argmax(model.predict(token_list), axis=-1)
 #         print(word)
 #         break
 # //====== END DEBUGGING ======//
+
+# Predict 10 words in the sequence
+seed_text = "sweet jeremy saw dublin"
+next_words = 10
+for _ in range(next_words):
+    token_list = tokenizer.texts_to_sequences([seed_text])[0]
+    token_list = pad_sequences([token_list], maxlen=max_sequence_len - 1, padding="pre")
+    predicted = model.predict_classes(token_list, verbose=0)
+    output_word = ""
+
+    for word, index in tokenizer.word_index.items():
+        if index == predicted:
+            output_word = word
+            break
+    seed_text += " " + output_word
+
+print(seed_text)
